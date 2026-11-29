@@ -426,10 +426,16 @@ class MCPLoader:
       mcp = MCPHandler3LO(mcpname[4:])
     elif mcpname.startswith("builtins:") and len(mcpname) > 10:
       mcp = MCPHandlerBuiltins(mcpname[9:])
-    elif mcpname.endswith(".py") and os.path.isfile(mcpname):
+    elif mcpname.endswith(".py"):
       if os.path.isfile(mcpname):
         print("mcp: loading '%s' as pytool" % mcpname)
         mcp = MCPHandlerPytool(mcpname)
+      else:
+        from pathlib import Path
+        temp_name = Path.home() / ".lydia" / "skills" / mcpname
+        if os.path.isfile(temp_name.resolve()):
+          print("mcp: loading '%s' as pytool" % temp_name)
+          mcp = MCPHandlerPytool(temp_name)
     else:
       print("mcp: loading stdio '%s'" % mcpname)
       mcp = MCPHandlerStdio(mcpname)
