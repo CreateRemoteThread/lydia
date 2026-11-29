@@ -65,8 +65,11 @@ class BaseAgent:
         setattr(result, key, copy.deepcopy(value, memo))
     return result
   
-  def duplicate(self):
-    return copy.deepcopy(self)
+  def duplicate(self,preserve_history=False):
+    newcopy = copy.deepcopy(self)
+    if preserve_history is False:
+      newcopy.flush_history()
+    return newcopy
 
   def flush_history(self):
     self.asst_msg_queue = []
