@@ -207,6 +207,9 @@ class ResponseAgent(BaseAgent):
         self.crashlanding()
         sys.exit(-1)
       outputs = resp.json()["output"]
+      if len(outputs) == 0:
+        print("stop: no output (refusal?)")
+        sys.exit(-1)
       for resp_obj in outputs:
         if resp_obj["type"] == "function_call":
           RETN_TOOL = True
