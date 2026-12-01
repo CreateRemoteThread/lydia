@@ -81,3 +81,4 @@ We then initiate the code review, and possibly call call_me_first. Then, we crea
 ```
 
 The control flow is now more or less immune to the hallucination "I didn't call the checker". Using this model means we do not need to handle the various "node handoff shapes" which Hatchery has to deal with - the overall "flow shape" is defined in code, the LLM's "reasoning" capability can be used to do the code review.
+

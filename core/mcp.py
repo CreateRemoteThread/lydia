@@ -505,6 +505,9 @@ class MCPLoader:
             nonlocal result
             result = arg
           exec(self.posthooks["*"],globals={"args":fn_args,"output":output})
+        if result is None:
+          print("info: mcp_call returned None / forgot to return")
+          return "info: mcp_call returned None / forgot to return"
         if len(result) <= MAX_RESP_LEN:
           return result
         else:

@@ -166,6 +166,10 @@ class ResponseAgent(BaseAgent):
     if user_input is None:
       print("fatal: req_loop called with no user input, how did we get here?")
       sys.exit(-1)
+    elif user_input.startswith("@") and " " not in user_input.strip():
+      print("info: input starts with '@', passing to mcploader")
+      self.mcploader.mcp_call(user_input[1:],{})
+      sys.exit(0)
     send_user_input_once = True
     if len(self.asst_msg_queue) != 0:
       for a in self.asst_msg_queue:
@@ -322,6 +326,10 @@ class MessagingAgent(BaseAgent):
     if user_input is None:
       print("fatal: req_loop called with no user input, how did we get here?")
       sys.exit(-1)
+    elif user_input.startswith("@") and " " not in user_input.strip():
+      print("info: input starts with '@', passing to mcploader")
+      self.mcploader.mcp_call(user_input[1:],{})
+      sys.exit(0)
     send_user_input_once = True
     if len(self.asst_msg_queue) != 0:
       for a in self.asst_msg_queue:

@@ -13,6 +13,7 @@ Use the following command line args:
 - -i/--interactive: interactive mode (i.e. chat interface)
 - -c/--cfg: use a config file
 - -p/--prompt: set the prompt
+  - e.g. "@start" invokes mcploader to find and call 'start'
 - -m/--model: set the model
 - --mcp "builtins:web,term": load builtin tools (from core/builtins.py) starting with 'web' or 'term'
   - shell: shell functions (i.e. subprocess)
