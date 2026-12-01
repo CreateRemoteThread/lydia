@@ -391,12 +391,12 @@ class MCPLoader:
     self.fn_json = []
 
   def install_prehooks(self,prehooks_json):
-    self.prehooks = prehooks_json
-    pass
+    for k in prehooks_json.keys():
+      self.prehooks[k] = prehooks_json[k]
 
   def install_posthooks(self,posthooks_json):
-    self.posthooks = posthooks_json
-    pass
+    for k in posthooks_json.keys():
+      self.posthooks[k] = posthooks_json[k]
 
   def replace_inventory(self,new_json):
     self.tool_json = new_json
