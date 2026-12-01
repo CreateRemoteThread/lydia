@@ -244,10 +244,14 @@ def file_mkdir(dirname: Annotated[str, "Name of directory to create"]):
     return "error: directory already exists"
   elif os.path.isfile(realpath):
     return "error: file already exists"
-  os.mkdir(realpath)
+  try:
+    os.mkdir(realpath)
+  except FileNotFoundError as e:
+    p = Path(realpath)
+    return "failed, try first creating %s" % p.parent.resolve()
   return "ok"
 
-def file_read(filename: Annotated[str, "Name of the file to read"], start: Annotated[int, "Location to start reading from"], bytes: Annotated[int, "Number of bytes to read. Use -1 to read the whole file."]):
+def file_read(filename: Annotated[str, "Name of the file to read"], start: Annotated[int, "Location to start reading from"], bytes: Annotated[int, "Number of bytes to read. Use -1 to read the whole file."], line_numbers: Annotated[bool, "Include line numbers?"]):
   global MAX_DATA
   print("info: file_read(%s,%d,%d) called" % (filename,start,bytes))
   filename = core.sandbox.is_path_safe(filename)
@@ -266,11 +270,65 @@ def file_read(filename: Annotated[str, "Name of the file to read"], start: Annot
         data = f.read()
       else:
         data = f.read(bytes)
+    if line_numbers is True:
+      d = data.splitlines()
+      for i in range(0,len(d)):
+        d[i] = "%d: %s" % (i + 1,d[i])
+      data = "\n".join(d)
     if len(data) >= MAX_DATA:
       return "error: trying to return %d bytes, can only read %d at once" % (len(data),MAX_DATA)
     else:
       status_str = "ok, read %d out of %d bytes, %d remaining\n" % (len(data),total_bytes - start,total_bytes - start - len(data))
       return status_str + data
+
+# (partially) thanks gpt-6
+def __apply_patch(filename, patch):
+  with open(filename, "r", newline="") as f:
+    lines = f.readlines()
+  result = []
+  src_pos = 0
+  for line in patch.splitlines(keepends=True):
+    if line.startswith("--- ") or line.startswith("+++ "):
+      continue
+    if line.startswith("@@"):
+      m = re.match(r"@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@", line)
+      if not m:
+        return "failed, invalid hunk header: %s" % line
+      start = int(m.group(1)) - 1
+      result.extend(lines[src_pos:start])
+      src_pos = start
+      continue
+    if line.startswith(" "):
+      expected = line[1:]
+      if src_pos >= len(lines):
+        return "failed, context mismatch (no such line)"
+      elif  lines[src_pos].strip() != expected.strip():
+        return "failed, context mismatch (could not find '%s')" % lines[src_pos].strip()
+      result.append(lines[src_pos])
+      src_pos += 1
+    elif line.startswith("-"):
+      expected = line[1:]
+      if src_pos >= len(lines):
+        return "failed, removal mismatch (no such line)"
+      elif  lines[src_pos].strip() != expected.strip():
+        return "failed, removal mismatch (could not find '%s')" % lines[src_pos].strip()
+      src_pos += 1
+    elif line.startswith("+"):
+      result.append(line[1:])
+    elif line.startswith("\\"):
+      continue
+  result.extend(lines[src_pos:])
+  with open(filename, "w", newline="") as f:
+    f.writelines(result)
+  return "ok, patch applied"
+
+def file_edit(filename: Annotated[str, "Name of the file to write to"], patch: Annotated[str, "unified diff patch to apply"]):
+  print("info: file_edit(%s,len(patch)=%d) called" % (filename, len(patch)))
+  realpath = expanduser(normpath(filename))
+  realpath = core.sandbox.is_path_safe(realpath)
+  if realpath is False:
+    return "error: filename blocked by sandbox"
+  return __apply_patch(filename,patch)
 
 def file_write(filename: Annotated[str, "Name of the file to write to"], data: Annotated[str, "Data to write"], append: Annotated[bool, "True to append to end of file, False to write over existing data"]):
   global FILE_WRITE_PERMISSION
