@@ -468,7 +468,7 @@ class MCPLoader:
       tool["type"] = "function"
     t = [obj for obj in t if obj["name"] not in self.bl_calls]
     return t
- 
+
   def mcp_call(self,fn_name,fn_args):
     print("mcp: mcp_call('%s','%s')" % (fn_name,fn_args))
     if fn_name in self.fn_names:

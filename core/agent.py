@@ -2,6 +2,7 @@
 
 import inspect
 import core.config
+from core.chameleon import apply_makeup,remove_makeup
 from typing import Annotated, get_args, get_origin
 import requests
 import json
@@ -86,8 +87,12 @@ class BaseAgent:
       f.write(json.dumps(self.req[self.sz_memory],indent=2))
     print("crash: dumping memory to %s" % fn)
 
-  def req_single(self,user_input=None):
+  def req_single(self,user_input_=None):
     global MAX_RETRY, DEBUG_REQUESTS
+    if user_input_ is not None:
+      user_input = apply_makeup(user_input_)
+    else:
+      user_input = None
     self.build_request(user_input)
     local_retry = 0
     while local_retry < MAX_RETRY:
@@ -119,8 +124,8 @@ class BaseAgent:
 
   def req_until_complete(self,user_input):
     print("info: entering req_until_complete")
-    data = self.req_loop(user_input)
-    print(data)
+    data = self.req_loop(apply_makeup(user_input))
+    print(remove_makeup(data))
 
 class ResponseAgent(BaseAgent):
   def __init__(self, sys_prompt="You are a helpful assistant.", api_key=core.config.getenv("OPENAI_API_KEY",default=None), base_url=core.config.getenv("OPENAI_BASE_URL",default="https://api.openai.com/v1"), model="gpt-4o", timeout=300.0, reasoning=None,max_output_tokens=None):
@@ -231,12 +236,12 @@ class ResponseAgent(BaseAgent):
               return "fatal: could not execute call '%s'" % fn_name
             else:
               print("info: attempting to pass to mcp loader")
-              mcp_ret = self.mcploader.mcp_call(fn_name,fn_args)
+              mcp_ret = self.mcploader.mcp_call(fn_name,remove_makeup(fn_args))
               if mcp_ret is None:
                 print("warn: mcp function '%s' forgot to return, overriding with 'ok'" % fn_name)
                 respval = "ok"
               else:
-                respval = str(mcp_ret)
+                respval = apply_makeup(str(mcp_ret))
           else: # found the function first pass
             print("info: calling regular function '%s'" % fn_name)
             respval = fn_obj(**fn_args)
@@ -262,7 +267,7 @@ class ResponseAgent(BaseAgent):
             "type":"function_call_output",
           })
         elif resp_obj["type"] == "message":
-          RETN_DATA = resp_obj["content"][0]["text"]
+          RETN_DATA = remove_makeup(resp_obj["content"][0]["text"])
           self.asst_msg_queue.append({"content":[{"type":"output_text","text":RETN_DATA}],"role":"assistant","type":"message"})
         elif resp_obj["type"] == "reasoning":
           print("Thinking...")
@@ -388,12 +393,12 @@ class MessagingAgent(BaseAgent):
               return "fatal: could not execute call '%s'" % fn_name
             else:
               print("info: attempting to pass to mcp loader")
-              mcp_ret = self.mcploader.mcp_call(fn_name,fn_args)
+              mcp_ret = self.mcploader.mcp_call(fn_name,remove_makeup(fn_args))
               if mcp_ret is None:
                 print("fatal: could not execute (or find in mcp) function '%s'" % fn_name)
                 return "fatal: could not execute (or find in mcp) function '%s'" % fn_name
               else:
-                respval = str(mcp_ret)
+                respval = apply_makeup(str(mcp_ret))
           else: # found the function first pass
             print("info: calling regular function '%s'" % fn_name)
             respval = fn_obj(**fn_args)
@@ -419,7 +424,7 @@ class MessagingAgent(BaseAgent):
             }]
           })
         elif resp_obj["type"] == "text":
-          RETN_DATA = resp_obj["text"]
+          RETN_DATA = remove_makeup(resp_obj["text"])
           self.asst_msg_queue.append({"role":"assistant","content":RETN_DATA})
         elif resp_obj["type"] == "reasoning" or resp_obj["type"] == "thinking":
           print("Thinking...")
