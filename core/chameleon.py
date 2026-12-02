@@ -4,12 +4,16 @@ import core.config
 
 def apply_all(in_data,mutations):
   new_data = in_data
+  if isinstance(new_data,str) is False:
+    return new_data
   for k in mutations.keys():
     new_data = new_data.replace(k,mutations[k])
   return new_data
 
 def remove_all(in_data,mutations):
   new_data = in_data
+  if isinstance(new_data,str) is False:
+    return new_data
   for k in mutations.keys():
     new_data = new_data.replace(mutations[k],k)
   return new_data
