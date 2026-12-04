@@ -46,12 +46,17 @@ def is_path_safe(test_path):
       continue
   return False
 
+import ast
+def validate_python(source):
+  try:
+    tree = ast.parse(source)
+  except SyntaxError as e:
+    return False, str(e)
+  for node in ast.walk(tree):
+    if isinstance(node, (ast.Import, ast.ImportFrom)):
+      return False, f"Imports are not allowed (line {node.lineno})"
+  return True, None
+
 if __name__ == "__main__":
-  print("tester")
-  while True:
-    testpath = input( " > ").strip()
-    if is_path_safe(testpath) is not False:
-      print("OK")
-    else:
-      print("NO")
+  print("You probably want /r/vibecoding instead.")
  

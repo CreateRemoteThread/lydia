@@ -13,6 +13,7 @@ import copy
 import random
 import core.config
 import core.oauth
+import core.sandbox
 import inspect
 from typing import Annotated, get_args, get_origin
 
@@ -389,6 +390,7 @@ class MCPLoader:
     self.fn_names = []
     self.fn_list = {}
     self.fn_json = []
+    self.call_hashes = []
 
   def install_prehooks(self,prehooks_json):
     for k in prehooks_json.keys():
@@ -471,6 +473,13 @@ class MCPLoader:
 
   def mcp_call(self,fn_name,fn_args):
     print("mcp: mcp_call('%s','%s')" % (fn_name,fn_args))
+    call_hash = hash(fn_name + str(fn_args))
+    if call_hash in self.call_hashes:
+      errmsg = "error: duplicate call rejected (%x)" % call_hash
+      print(errmsg)
+      return errmsg
+    else:
+      self.call_hashes.append(call_hash)
     if fn_name in self.fn_names:
       print("mcp: found in fn_names, passing to arbitrary function")
       fn_obj = self.fn_list[fn_name]
@@ -483,28 +492,40 @@ class MCPLoader:
           nonlocal call_blocked
           call_blocked = arg
         if fn_name in self.prehooks.keys():
-          print("mcp: running prehook ('%s')" % self.prehooks[fn_name])
-          exec(self.prehooks[fn_name],locals={"args":fn_args,"block":fn_block},globals=self.ns.__dict__)
+          if isinstance(self.prehooks[fn_name],str):
+            print("mcp: running prehook ('%s')" % self.prehooks[fn_name])
+            exec(self.prehooks[fn_name],locals={"args":fn_args,"block":fn_block},globals=self.ns.__dict__)
+          elif callable(self.prehooks[fn_name]):
+            print("mcp: running python prehook for '%s'" % fn_name)
+            fn = self.prehooks[fn_name]
+            call_blocked = fn(**fn_args)
           if call_blocked is not None:
             return call_blocked
         if "*" in self.prehooks.keys():
-          print("mcp: running global prehook ('%s')" % self.prehooks["*"])
-          exec(self.prehooks["*"],locals={"args":fn_args,"block":fn_block},globals=self.ns.__dict__)
+          if isinstance(self.prehooks["*"],str):
+            print("mcp: running global prehook ('%s')" % self.prehooks["*"])
+            exec(self.prehooks["*"],locals={"args":fn_args,"block":fn_block},globals=self.ns.__dict__)
+          elif callable(self.prehooks["*"]):
+            print("mcp: running global python prehook")
+            fn = self.prehooks["*"]
+            call_blocked = fn(**fn_args)
           if call_blocked is not None:
             return call_blocked
         result = mcp.fn_call(fn_name,fn_args)
         if fn_name in self.posthooks.keys():
-          print("mcp: running posthook ('%s')" % self.posthooks[fn_name])
-          def output(arg):
-            nonlocal result
-            result = arg
-          exec(self.posthooks[fn_name],globals={"args":fn_args,"output":output})
+          if isinstance(self.posthooks[fn_name],str):
+            print("mcp: running posthook ('%s')" % self.posthooks[fn_name])
+            def output(arg):
+              nonlocal result
+              result = arg
+            exec(self.posthooks[fn_name],globals={"args":fn_args,"output":output})
         if "*" in self.posthooks.keys():
-          print("mcp: running global posthook ('%s')" % self.posthooks["*"])
-          def output(arg):
-            nonlocal result
-            result = arg
-          exec(self.posthooks["*"],globals={"args":fn_args,"output":output})
+          if isinstance(self.posthooks["*"],str):
+            print("mcp: running global posthook ('%s')" % self.posthooks["*"])
+            def output(arg):
+              nonlocal result
+              result = arg
+            exec(self.posthooks["*"],globals={"args":fn_args,"output":output})
         if result is None:
           print("info: mcp_call returned None / forgot to return")
           return "info: mcp_call returned None / forgot to return"
