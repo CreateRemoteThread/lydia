@@ -519,13 +519,21 @@ class MCPLoader:
               nonlocal result
               result = arg
             exec(self.posthooks[fn_name],globals={"args":fn_args,"output":output})
+          elif callable(self.posthooks[fn_name]):
+            print("mcp: running python post hook for ('%s')" % fn_name)
+            fn = self.posthooks[fn_name]
+            result = fn(result)
         if "*" in self.posthooks.keys():
           if isinstance(self.posthooks["*"],str):
             print("mcp: running global posthook ('%s')" % self.posthooks["*"])
             def output(arg):
               nonlocal result
               result = arg
-            exec(self.posthooks["*"],globals={"args":fn_args,"output":output})
+            exec(self.posthooks["*"],globals={"args":fn_args,"output":output}) 
+          elif callable(self.posthooks["*"]):
+            print("mcp: running python global posthook")
+            fn = self.posthooks["*"]
+            result = fn(result)
         if result is None:
           print("info: mcp_call returned None / forgot to return")
           return "info: mcp_call returned None / forgot to return"
