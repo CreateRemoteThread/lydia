@@ -474,12 +474,14 @@ class MCPLoader:
   def mcp_call(self,fn_name,fn_args):
     print("mcp: mcp_call('%s','%s')" % (fn_name,fn_args))
     call_hash = hash(fn_name + str(fn_args))
-    if call_hash in self.call_hashes:
-      errmsg = "error: duplicate call rejected (%x)" % call_hash
-      print(errmsg)
-      return errmsg
-    else:
-      self.call_hashes.append(call_hash)
+    if core.config.getenv("MCP_REJECT_DUPLICATE","True") == "True":
+      if call_hash in self.call_hashes:
+        cache_break = random.randint(0,10000)
+        errmsg = "error: duplicate call rejected, call something else (%x:%d)" % (call_hash,cache_break)
+        print(errmsg)
+        return errmsg
+      else:
+        self.call_hashes.append(call_hash)
     if fn_name in self.fn_names:
       print("mcp: found in fn_names, passing to arbitrary function")
       fn_obj = self.fn_list[fn_name]
@@ -512,6 +514,9 @@ class MCPLoader:
           if call_blocked is not None:
             return call_blocked
         result = mcp.fn_call(fn_name,fn_args)
+        if core.config.getenv("NO_STONE_UNTURNED","False") != "False":
+          print("NO_STONE_UNTURNED enabled, MCP returned:")
+          print(result)
         if fn_name in self.posthooks.keys():
           if isinstance(self.posthooks[fn_name],str):
             print("mcp: running posthook ('%s')" % self.posthooks[fn_name])

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import platform
 import sys
 import os
 from typing import Annotated
@@ -7,7 +8,8 @@ import core.config
 import core.memory
 import core.mcp
 import getopt
-import readline
+if platform.system() != "Windows":
+  import readline
 
 def ask_user(question: Annotated[str, "The question"]):
   return input(question + " > ").strip()

@@ -40,6 +40,7 @@ You can set the following environment variables (note that these are overridden 
 - OPENAI_BASE_URL
 - OPENAI_API_KEY
 - OPENAI_DEFAULT_MODEL
+- MCP_REJECT_DUPLICATE (defaults true, anything else to allow duplicate MCP calls - sometimes useful to avoid cheap models getting stuck)
 - DEBUG_REQUESTS (set to any value to enable dumping requests)
 - DEBUG_MEMORY (set to any value to enable debugging memory)
 - X_PORTKEY_PROVIDER (if you're using portkey)

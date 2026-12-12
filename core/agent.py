@@ -171,10 +171,24 @@ class ResponseAgent(BaseAgent):
     if user_input is None:
       print("fatal: req_loop called with no user input, how did we get here?")
       sys.exit(-1)
-    elif user_input.startswith("@") and " " not in user_input.strip():
-      print("info: input starts with '@', passing to mcploader")
-      self.mcploader.mcp_call(user_input[1:],{})
-      sys.exit(0)
+    elif user_input.startswith("@"):
+      if ":" in user_input[1:]:
+        tokens = user_input[1:].split(":")
+        mcp_func = tokens[0]
+        mcp_args_str = ":".join(tokens[1:])
+        try:
+          mcp_args = json.loads(mcp_args_str)
+        except Exception as e:
+          print("fatal: syntax error in json args")
+          print(e)
+          sys.exit(0)
+        print("info: input starts with '@', passing to mcploader")
+        print(self.mcploader.mcp_call(mcp_func,mcp_args))
+        sys.exit(0)
+      else:
+        print("info: input starts with '@', passing to mcploader")
+        self.mcploader.mcp_call(user_input[1:],{})
+        sys.exit(0)
     send_user_input_once = True
     if len(self.asst_msg_queue) != 0:
       for a in self.asst_msg_queue:
